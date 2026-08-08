@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaTech Support</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <div class="page">
+        <div class="chat-card">
+
+            <div class="chat-header">
+                <div>
+                    <h1>NovaTech Support</h1>
+                    <p>AI Customer Support Assistant</p>
+                </div>
+
+                <div class="header-actions">
+                    <div class="status">
+                        <span class="status-dot"></span>
+                        Online
+                    </div>
+
+                    <button id="clearButton" class="clear-button">
+                        Clear chat
+                    </button>
+                </div>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+
+                <div class="message bot-message">
+                    <div class="message-label">NovaTech AI</div>
+                    <div class="message-bubble">
+                        Hi! I'm the NovaTech support assistant. How can I help you today?
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="suggestions">
+                <button onclick="sendSuggestion('How long does shipping take?')">
+                    Shipping
+                </button>
+
+                <button onclick="sendSuggestion('What is your return policy?')">
+                    Returns
+                </button>
+
+                <button onclick="sendSuggestion('How can I track my order?')">
+                    Order Tracking
+                </button>
+
+                <button onclick="sendSuggestion('What payment methods do you accept?')">
+                    Payments
+                </button>
+            </div>
+
+            <form id="chatForm" class="chat-input-area">
+                <input
+                    id="messageInput"
+                    type="text"
+                    placeholder="Type your message..."
+                    autocomplete="off"
+                >
+
+                <button id="sendButton" type="submit">
+                    Send
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById("chatForm");
+        const input = document.getElementById("messageInput");
+        const messages = document.getElementById("chatMessages");
+        const sendButton = document.getElementById("sendButton");
+        const clearButton = document.getElementById("clearButton");
+
+        const welcomeMessage =
+            "Hi! I'm the NovaTech support assistant. How can I help you today?";
+
+        function addMessage(text, type) {
+            const wrapper = document.createElement("div");
+            wrapper.classList.add("message");
+
+            if (type === "user") {
+                wrapper.classList.add("user-message");
+            } else {
+                wrapper.classList.add("bot-message");
+            }
+
+            const label = document.createElement("div");
+            label.classList.add("message-label");
+            label.textContent = type === "user" ? "You" : "NovaTech AI";
+
+            const bubble = document.createElement("div");
+            bubble.classList.add("message-bubble");
+            bubble.textContent = text;
+
+            wrapper.appendChild(label);
+            wrapper.appendChild(bubble);
+
+            messages.appendChild(wrapper);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function addTypingIndicator() {
+            const wrapper = document.createElement("div");
+            wrapper.classList.add("message", "bot-message");
+            wrapper.id = "typingIndicator";
+
+            const label = document.createElement("div");
+            label.classList.add("message-label");
+            label.textContent = "NovaTech AI";
+
+            const bubble = document.createElement("div");
+            bubble.classList.add("message-bubble", "typing");
+            bubble.textContent = "Thinking...";
+
+            wrapper.appendChild(label);
+            wrapper.appendChild(bubble);
+
+            messages.appendChild(wrapper);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById("typingIndicator");
+
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        async function sendMessage(message) {
+            const cleanMessage = message.trim();
+
+            if (!cleanMessage) {
+                return;
+            }
+
+            addMessage(cleanMessage, "user");
+
+            input.value = "";
+            input.disabled = true;
+            sendButton.disabled = true;
+
+            addTypingIndicator();
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: cleanMessage
+                    })
+                });
+
+                const data = await response.json();
+
+                removeTypingIndicator();
+
+                addMessage(
+                    data.response || "Sorry, something went wrong.",
+                    "bot"
+                );
+
+            } catch (error) {
+                removeTypingIndicator();
+
+                addMessage(
+                    "Sorry, I couldn't connect to the AI service.",
+                    "bot"
+                );
+            }
+
+            input.disabled = false;
+            sendButton.disabled = false;
+            input.focus();
+        }
+
+        async function clearChat() {
+            try {
+                await fetch("/clear", {
+                    method: "POST"
+                });
+            } catch (error) {
+                console.log("Clear chat error:", error);
+            }
+
+            messages.innerHTML = "";
+
+            addMessage(welcomeMessage, "bot");
+
+            input.focus();
+        }
+
+        form.addEventListener("submit", function(event) {
+            event.preventDefault();
+            sendMessage(input.value);
+        });
+
+        clearButton.addEventListener("click", function() {
+            clearChat();
+        });
+
+        function sendSuggestion(message) {
+            sendMessage(message);
+        }
+    </script>
+
+</body>
+</html>
